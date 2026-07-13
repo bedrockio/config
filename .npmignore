@@ -11,7 +11,8 @@ yarn.lock
 config/
 
 # Test files
-**/__tests__
+tests
+fixtures
 
 # Sources
 node_modules

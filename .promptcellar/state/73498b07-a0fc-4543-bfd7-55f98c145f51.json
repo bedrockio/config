@@ -1,0 +1,17 @@
+{
+  "session_id": "73498b07-a0fc-4543-bfd7-55f98c145f51",
+  "session_started_at": "2026-07-13T20:16:26.020848Z",
+  "tool_version": "unknown",
+  "author_email": "plummer.andrew@gmail.com",
+  "author_name": "Andrew Plummer",
+  "last_prompt_id": "253e7fa8-c763-4456-853e-9877e93be4db",
+  "pending": {
+    "id": "e9c60503-c8df-4730-8131-efca43affda4",
+    "prompt": "/promptcellar:disable",
+    "submitted_at": "2026-07-13T20:32:26.773877Z",
+    "git_branch": "master",
+    "git_head_commit": "c284ba528dab09de40a1c78d918efe84f49f4f33",
+    "git_dirty": true,
+    "stop_seen": false
+  }
+}

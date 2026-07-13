@@ -1,11 +1,11 @@
-const { parse } = require('../../lib/parse');
+const { parse } = require('../lib/parse');
 const fs = require('fs');
 const path = require('path');
 
 const assert = require('assert');
 const { it, describe } = require('node:test');
 
-const [parsed, emptyKeys] = parse(fs.readFileSync(path.join(__dirname, '../../fixtures/.env'), { encoding: 'utf8' }));
+const [parsed, emptyKeys] = parse(fs.readFileSync(path.join(__dirname, '../fixtures/.env'), { encoding: 'utf8' }));
 
 describe('parse', () => {
   it('sets basic environment variable', () => {
