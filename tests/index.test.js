@@ -3,16 +3,16 @@ const path = require('path');
 const assert = require('assert');
 const { it, describe } = require('node:test');
 
-process.env.ENV_CONFIG_PATH = path.join(__dirname, '../../fixtures/.env');
+process.env.ENV_CONFIG_PATH = path.join(__dirname, '../fixtures/.env');
 
 console.log(process.env.ENV_CONFIG_PATH);
-const { getAll, get, has, getPublic } = require('../../lib/index');
+const { getAll, get, has, getPublic } = require('../lib/index');
 
 describe('getAll', () => {
   it('confirm that all keys are returned', () => {
     const all = getAll();
     assert.equal(Object.keys(all).length, 19);
-    assert.equal(all.EMPTY, null);
+    assert.equal(all.EMPTY, '');
   });
 });
 
@@ -31,11 +31,11 @@ describe('get', () => {
   });
 
   it('get empty', () => {
-    assert.equal(get('EMPTY'), null);
+    assert.equal(get('EMPTY'), '');
   });
 
   it('get empty with quotes', () => {
-    assert.equal(get('EMPTY_WITH_QUOTES'), null);
+    assert.equal(get('EMPTY_WITH_QUOTES'), '');
   });
 
   it('not defined key', () => {
@@ -73,8 +73,8 @@ describe('has', () => {
     assert.equal(has('BASIC'), true);
   });
 
-  it('without value', () => {
-    assert.equal(has('EMPTY'), false);
+  it('declared but empty is still present', () => {
+    assert.equal(has('EMPTY'), true);
   });
 
   it('not defined key', () => {

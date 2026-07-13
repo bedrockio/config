@@ -1,47 +1,73 @@
 const { parse } = require('./parse');
-const { readFileSync, accessSync } = require('fs');
+const { readFileSync } = require('fs');
 const path = require('path');
 
-function getPath() {
-  if (process.env.ENV_CONFIG_PATH) {
-    return process.env.ENV_CONFIG_PATH;
-  }
+function getConfigPath(): string {
+  return process.env.ENV_CONFIG_PATH || path.resolve(process.cwd(), '.env');
+}
 
-  const defaultPath = path.resolve(process.cwd(), '.env');
-
+// Parse a single env file into a map of its declared keys. A missing override
+// file is expected and yields an empty map; a base file that exists but cannot
+// be read is a real error and is surfaced to the caller.
+function load(filePath: string, required = false): Map<string, string> {
+  let contents: string;
   try {
-    if (accessSync(defaultPath)) return defaultPath;
-  } catch (e) {}
-
-  const alternativePath = path.resolve(process.cwd(), 'env.conf');
-
-  try {
-    if (accessSync(alternativePath)) {
-      console.warn('env.conf should be renamed to .env');
-      return alternativePath;
+    contents = readFileSync(filePath, { encoding: 'utf8' });
+  } catch (error) {
+    if (required) {
+      console.error(`Failed to read .env (${filePath})`);
+      throw error;
     }
-  } catch (e) {}
-
-  return defaultPath;
+    return new Map();
+  }
+  const [parsed] = parse(contents);
+  return parsed;
 }
 
-let parsed: Map<string, string>;
-let emptyKeys: [string?];
+// Load env files as a layered cascade, with `process.env` as the single source
+// of truth for values. We do this on require rather than relying on Node's
+// `--env-file` flags, which only apply to the process invocation that remembers
+// to pass them. That split — a config library always loading the base file on
+// require, but overrides only loading when a flag was on the command line — is
+// exactly what lets a "naked" `node script.js` run with base defaults yet
+// silently miss its overrides. Loading the whole cascade on require means every
+// entry point, server or one-off script, resolves config the same way.
+//
+// Precedence, highest first:
+//   1. process.env (real shell vars)   always wins
+//   2. .env.local                       machine-local, gitignored
+//   3. .env.${ENV_NAME}                 per-environment (e.g. staging/production)
+//   4. .env                             base defaults
+//
+// We apply the files in that order and only write a key that is not already
+// present, so the highest-precedence source claims each key first. Values are
+// always strings, so an empty declaration is written as '' (matching Node's
+// own `--env-file`): declaring a key in any file means it exists in the
+// environment, and an override can blank a base value by declaring it empty.
+const configPath = getConfigPath();
+const configDir = path.dirname(configPath);
 
-const configPath = getPath();
+const base = load(configPath, true);
 
-try {
-  [parsed, emptyKeys] = parse(readFileSync(configPath, { encoding: 'utf8' }));
-} catch (e) {
-  console.error(`Failed to parse .env (${configPath})`);
-  throw e;
-}
+// ENV_NAME may come from the shell or be declared in the base file itself.
+const envName = process.env.ENV_NAME || base.get('ENV_NAME');
 
-// Ensure process.env[foo] gets popuplated: 3. party libraries can rely on it
-const allKeys = parsed.keys();
-for (const key of allKeys) {
-  if (!process.env[key] && parsed.get(key)) {
-    process.env[key] = parsed.get(key);
+const files: Map<string, string>[] = [
+  load(path.resolve(configDir, '.env.local')),
+  envName ? load(path.resolve(configDir, `.env.${envName}`)) : new Map(),
+  base,
+];
+
+// The set of keys our files declare. `getAll`/`getPublic` project these out of
+// `process.env` so the ambient environment (PATH, HOME, ...) never leaks in.
+const keys = new Set<string>();
+
+for (const file of files) {
+  for (const [key, value] of file) {
+    keys.add(key);
+    if (!(key in process.env)) {
+      process.env[key] = value ?? '';
+    }
   }
 }
 
@@ -57,7 +83,7 @@ export function get(variable: string, as = 'string'): string | number | boolean 
     throw new Error('Calling get with null or undefined argument');
   }
 
-  const value = process.env[variable] || parsed.get(variable);
+  const value = process.env[variable];
 
   if (value === undefined) {
     throw Error(
@@ -75,41 +101,33 @@ export function get(variable: string, as = 'string'): string | number | boolean 
   throw Error(`Unknown formatting config.get(${variable}, ${as})`);
 }
 
-export function getAll(onlyParsed = false): { [key: string]: string } {
+export function getAll(): { [key: string]: string } {
   const result: { [key: string]: string } = {};
-  const keys = parsed.keys();
   for (const key of keys) {
-    const value = onlyParsed ? parsed.get(key) : process.env[key] || parsed.get(key);
-    result[key] = value;
+    result[key] = process.env[key];
   }
   return result;
 }
 
-export function getPublic(onlyParsed = false): { [key: string]: string } {
+export function getPublic(): { [key: string]: string } {
   const result: { [key: string]: string } = {};
 
   const publicPrefixes = resolvePublicPrefixes();
-
-  const keys = parsed.keys();
 
   for (const key of keys) {
     const isPublic = publicPrefixes.some((prefix) => {
       return key.startsWith(prefix);
     });
 
-    if (!isPublic) {
-      continue;
+    if (isPublic) {
+      result[key] = process.env[key];
     }
-
-    const value = onlyParsed ? parsed.get(key) : process.env[key] || parsed.get(key);
-
-    result[key] = value;
   }
   return result;
 }
 
 export function has(variable: string): boolean {
-  return process.env[variable] !== undefined || !!parsed.get(variable);
+  return variable in process.env;
 }
 
 export default {
