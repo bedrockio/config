@@ -4,7 +4,9 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## 4.0.0
+
+### 2026-07-13
 
 ### Added
 
@@ -25,7 +27,9 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The `onlyParsed` argument to `getAll` / `getPublic`.
 - The `env.conf` fallback; the base path is `ENV_CONFIG_PATH` or `<cwd>/.env`.
 
-## [3.0.0] - 2026-01-14
+## 3.0.0
+
+### 2026-01-14
 
 ### Changed
 
